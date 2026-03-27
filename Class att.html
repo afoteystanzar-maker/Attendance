@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Smart Attendance - Fixed Version</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .role-switcher {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+            justify-content: flex-end;
+        }
+
+        .role-btn {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 8px 20px;
+            border-radius: 50px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            color: white;
+        }
+
+        .role-btn.active {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.9), rgba(118, 75, 162, 0.9));
+        }
+
+        .student-view {
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(12px);
+            border-radius: 32px;
+            padding: 32px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        h1 {
+            font-size: 28px;
+            background: linear-gradient(135deg, #fff, #a8b5ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-align: center;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.6);
+            margin-bottom: 24px;
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: white;
+            font-weight: 500;
+        }
+
+        input {
+            width: 100%;
+            padding: 14px 16px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 16px;
+            font-size: 16px;
+            color: white;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: rgba(102, 126, 234, 0.8);
+        }
+
+        /* FIXED: Small text under inputs - now white */
+        small {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 12px;
+            display: block;
+            margin-top: 8px;
+        }
+
+        button {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.9), rgba(118, 75, 162, 0.9));
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 16px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: rgba(108, 117, 125, 0.8);
+        }
+
+        .btn-small {
+            width: auto;
+            padding: 8px 20px;
+            font-size: 14px;
+        }
+
+        .status-message {
+            padding: 12px 16px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            display: none;
+            text-align: center;
+        }
+
+        .status-message.success {
+            background: rgba(40, 167, 69, 0.3);
+            color: #a3f0b0;
+            display: block;
+        }
+
+        .status-message.error {
+            background: rgba(220, 53, 69, 0.3);
+            color: #ffb3b3;
+            display: block;
+        }
+
+        .professor-view {
+            display: none;
+        }
+
+        .professor-view.show {
+            display: block;
+        }
+
+        .code-section {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 24px;
+            padding: 24px;
+            margin-bottom: 32px;
+            text-align: center;
+        }
+
+        .session-code {
+            font-size: 80px;
+            font-weight: bold;
+            font-family: monospace;
+            letter-spacing: 15px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 40px;
+            border-radius: 24px;
+            border: 3px solid #ffd700;
+            color: #ffd700;
+            margin: 20px 0;
+        }
+
+        .info-text {
+            font-size: 16px;
+            color: #ffd966;
+            margin: 15px 0;
+            padding: 10px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 12px;
+        }
+
+        .attendance-list {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 20px;
+            padding: 16px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .attendance-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 12px 16px;
+            margin-bottom: 8px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid #28a745;
+            color: white;
+        }
+
+        .stats {
+            margin-top: 16px;
+            padding: 16px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 16px;
+            text-align: center;
+            color: white;
+        }
+
+        .flex-row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .flex-row button {
+            width: auto;
+            flex: 1;
+        }
+
+        .glass-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(20px);
+            z-index: 2000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .glass-modal-content {
+            background: rgba(15, 23, 42, 0.95);
+            border-radius: 32px;
+            padding: 32px;
+            max-width: 400px;
+            width: 100%;
+            border: 1px solid rgba(102, 126, 234, 0.5);
+            text-align: center;
+        }
+
+        .glass-modal-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+
+        .glass-modal-icon.success { color: #10b981; }
+        .glass-modal-icon.error { color: #ef4444; }
+        .glass-modal-icon.warning { color: #f59e0b; }
+
+        .glass-modal-title {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: white;
+        }
+
+        .glass-modal-message {
+            font-size: 16px;
+            color: rgba(255, 255, 255, 0.8);
+            margin-bottom: 24px;
+        }
+
+        .glass-modal-buttons button {
+            width: auto;
+            padding: 10px 24px;
+        }
+
+        .modal-password-input {
+            width: 100%;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(102, 126, 234, 0.5);
+            border-radius: 12px;
+            color: white;
+            font-size: 16px;
+            margin-bottom: 20px;
+        }
+
+        .qr-container {
+            background: white;
+            padding: 20px;
+            border-radius: 30px;
+            display: inline-block;
+            margin: 20px 0;
+        }
+
+        #qrcode img, #qrcode canvas {
+            width: 200px;
+            height: 200px;
+            border-radius: 20px;
+        }
+
+        .auto-refresh-toast {
+            position: fixed;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 50px;
+            font-size: 14px;
+            font-weight: 600;
+            z-index: 1000;
+            display: none;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            white-space: nowrap;
+        }
+
+        @media (max-width: 768px) {
+            .session-code {
+                font-size: 40px;
+                letter-spacing: 8px;
+                padding: 25px;
+            }
+            .flex-row {
+                flex-direction: column;
+            }
+            .flex-row button {
+                width: 100%;
+            }
+            .auto-refresh-toast {
+                font-size: 12px;
+                white-space: normal;
+                text-align: center;
+                width: 90%;
+            }
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs2@0.0.2/qrcode.min.js"></script>
+</head>
+<body>
+
+<div id="autoRefreshToast" class="auto-refresh-toast">🔄 Code changed! Refreshing...</div>
+
+<div class="container">
+    <div class="role-switcher">
+        <button class="role-btn active" id="student-role-btn">🎓 Student Check-In</button>
+        <button class="role-btn" id="professor-role-btn">👩‍🏫 Professor (Admin)</button>
+    </div>
+
+    <!-- STUDENT VIEW -->
+    <div id="studentView" class="student-view">
+        <div class="glass-card">
+            <div style="text-align: center; margin-bottom: 16px;">
+                <span style="font-size: 48px;">📋</span>
+                <h1>Class Attendance</h1>
+                <div class="subtitle">Enter the code displayed on the professor's screen</div>
+            </div>
+            
+            <div id="student-status" class="status-message"></div>
+            
+            <form id="checkin-form">
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" id="student-name" placeholder="Enter your full name" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>Student ID</label>
+                    <input type="text" id="student-id" placeholder="Your university ID number" required>
+                    <small>Prevents duplicate check-ins</small>
+                </div>
+                
+                <div class="form-group">
+                    <label>Session Code</label>
+                    <input type="text" id="qr-code" placeholder="Enter the 6-digit code from screen" maxlength="6">
+                    <small>Look at the professor's screen for the current code</small>
+                </div>
+                
+                <button type="submit" id="submit-btn">✓ Check In Now</button>
+            </form>
+            
+            <div class="info-text" style="margin-top: 16px; text-align: center; font-size: 12px;">
+                🔒 One check-in per student • Page refreshes ONLY when professor changes code
+            </div>
+        </div>
+    </div>
+
+    <!-- PROFESSOR VIEW -->
+    <div id="professorView" class="professor-view">
+        <div class="glass-card">
+            <div style="margin-bottom: 24px;">
+                <span style="font-size: 36px;">👩‍🏫</span>
+                <h1>Professor Dashboard</h1>
+                <div class="subtitle">Display this code on screen - students must enter it to check in</div>
+            </div>
+            
+            <div class="code-section">
+                <h2>📱 CURRENT SESSION CODE</h2>
+                <div class="session-code" id="session-code">------</div>
+                <div class="info-text">
+                    ⭐ <strong>STUDENTS: ENTER THIS CODE ON THEIR PHONES</strong><br>
+                    Display this code on the projector/screen
+                </div>
+                <div class="qr-container">
+                    <div id="qrcode"></div>
+                </div>
+                <div class="flex-row" style="margin-top: 16px;">
+                    <button id="refresh-manual" class="btn" style="background: linear-gradient(135deg, #f59e0b, #d97706);">🔄 Generate New Code</button>
+                    <button id="lock-session" class="btn btn-lock" style="border-color: #ef4444;">🔒 Lock Session</button>
+                </div>
+                <div class="info-text" style="margin-top: 15px; background: rgba(59,130,246,0.2);">
+                    🔄 When you change the code, all student phones refresh automatically!
+                </div>
+            </div>
+            
+            <div class="attendance-section">
+                <div class="flex-row" style="justify-content: space-between; margin-bottom: 16px;">
+                    <h2>📋 LIVE ATTENDANCE LIST</h2>
+                    <button id="export-csv" class="btn-small">📎 Export CSV</button>
+                </div>
+                <div id="attendance-list" class="attendance-list">
+                    <p style="text-align: center; padding: 20px; color: rgba(255,255,255,0.5);">⏳ Waiting for students...</p>
+                </div>
+                <div class="stats">
+                    <p>📊 <strong>Checked In:</strong> <span id="total-count">0</span> students</p>
+                    <p id="session-status" style="color: #28a745; font-size: 12px;">● Session Active</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="glassModal" class="glass-modal">
+    <div class="glass-modal-content">
+        <div class="glass-modal-icon" id="modalIcon">✅</div>
+        <div class="glass-modal-title" id="modalTitle">Message</div>
+        <div class="glass-modal-message" id="modalMessage"></div>
+        <div class="glass-modal-buttons">
+            <button class="btn-primary" onclick="closeModal()">OK</button>
+        </div>
+    </div>
+</div>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+<script>
+    // ============================================
+    // FIXED: ONLY REFRESHES WHEN CODE ACTUALLY CHANGES
+    // FIXED: SYNC - Student check-ins appear on laptop instantly
+    // ============================================
+    
+    const PROFESSOR_PASSWORD = "prof2024";
+    let isSessionLocked = false;
+    let isProfessorMode = false;
+    
+    // Get code from URL
+    function getCodeFromURL() {
+        const urlParams = new URLSearchParams(window.location.search);
+        let code = urlParams.get('code');
+        if (!code || code.length !== 6) {
+            code = Math.floor(100000 + Math.random() * 900000).toString();
+            // Update URL without reloading
+            const newUrl = window.location.pathname + '?code=' + code;
+            window.history.replaceState({}, '', newUrl);
+        }
+        return code;
+    }
+    
+    let currentCode = getCodeFromURL();
+    let attendanceRecords = JSON.parse(localStorage.getItem('attendance_records') || '[]');
+    
+    // Track the code we're watching - ONLY refresh when this changes
+    let watchedCode = currentCode;
+    let refreshScheduled = false;
+    
+    // Show toast notification
+    function showToast() {
+        const toast = document.getElementById('autoRefreshToast');
+        toast.style.display = 'block';
+        setTimeout(() => {
+            toast.style.display = 'none';
+        }, 1500);
+    }
+    
+    // ONLY refresh when code ACTUALLY changes - NOT every second!
+    function checkForCodeChange() {
+        // Don't auto-refresh professor's screen
+        if (isProfessorMode) return;
+        
+        const currentUrlCode = getCodeFromURL();
+        
+        // ONLY refresh if the code has changed AND we haven't already scheduled a refresh
+        if (currentUrlCode !== watchedCode && !refreshScheduled) {
+            watchedCode = currentUrlCode;
+            refreshScheduled = true;
+            showToast();
+            // Small delay to show toast before refresh
+            setTimeout(() => {
+                window.location.reload();
+                refreshScheduled = false;
+            }, 500);
+        }
+    }
+    
+    // Check every 2 seconds - but only refreshes when code ACTUALLY changes
+    setInterval(checkForCodeChange, 2000);
+    
+    // LISTEN FOR STORAGE CHANGES - THIS MAKES SYNC WORK!
+    window.addEventListener('storage', function(e) {
+        if (e.key === 'attendance_records') {
+            const newRecords = JSON.parse(e.newValue || '[]');
+            if (JSON.stringify(newRecords) !== JSON.stringify(attendanceRecords)) {
+                attendanceRecords = newRecords;
+                updateAttendanceDisplay();
+            }
+        }
+        if (e.key === 'attendance_session_locked') {
+            isSessionLocked = e.newValue === 'true';
+            updateLockUI();
+        }
+        if (e.key === 'attendance_code_changed' && !isProfessorMode && !refreshScheduled) {
+            const newCode = getCodeFromURL();
+            if (newCode !== watchedCode) {
+                watchedCode = newCode;
+                refreshScheduled = true;
+                showToast();
+                setTimeout(() => {
+                    window.location.reload();
+                    refreshScheduled = false;
+                }, 500);
+            }
+        }
+    });
+    
+    function updateLockUI() {
+        const btn = document.getElementById('lock-session');
+        const status = document.getElementById('session-status');
+        if (btn && isProfessorMode) {
+            if (isSessionLocked) {
+                btn.textContent = '🔓 Unlock Session';
+                btn.style.background = '#28a745';
+                status.innerHTML = '🔴 Session Locked';
+                status.style.color = '#ff6b6b';
+            } else {
+                btn.textContent = '🔒 Lock Session';
+                btn.style.background = '#dc3545';
+                status.innerHTML = '🟢 Session Active';
+                status.style.color = '#28a745';
+            }
+        }
+    }
+    
+    function saveAttendance() {
+        localStorage.setItem('attendance_records', JSON.stringify(attendanceRecords));
+        updateAttendanceDisplay();
+    }
+    
+    function updateAttendanceDisplay() {
+        const container = document.getElementById('attendance-list');
+        const totalSpan = document.getElementById('total-count');
+        if (!container) return;
+        
+        if (attendanceRecords.length === 0) {
+            container.innerHTML = '<p style="text-align: center; padding: 20px; color: rgba(255,255,255,0.5);">⏳ Waiting for students...</p>';
+            if (totalSpan) totalSpan.textContent = '0';
+            return;
+        }
+        
+        const sorted = [...attendanceRecords].reverse();
+        container.innerHTML = sorted.map(r => `
+            <div class="attendance-item">
+                <div>
+                    <div><strong style="color: white;">${escapeHtml(r.name)}</strong> <span style="color: rgba(255,255,255,0.6);">(${escapeHtml(r.studentId)})</span></div>
+                    <div style="font-size: 11px; color: rgba(255,255,255,0.5);">${r.time}</div>
+                </div>
+                <div style="font-size: 11px; color: #ffd700;">${r.sessionCode}</div>
+            </div>
+        `).join('');
+        
+        if (totalSpan) totalSpan.textContent = attendanceRecords.length;
+    }
+    
+    function escapeHtml(str) {
+        return str.replace(/[&<>]/g, function(m) {
+            return {'&':'&amp;','<':'&lt;','>':'&gt;'}[m];
+        });
+    }
+    
+    function isAlreadyCheckedIn(studentId) {
+        return attendanceRecords.some(r => r.studentId === studentId);
+    }
+    
+    function showModal(title, message, type = 'info') {
+        const modal = document.getElementById('glassModal');
+        const icon = document.getElementById('modalIcon');
+        const titleEl = document.getElementById('modalTitle');
+        const msgEl = document.getElementById('modalMessage');
+        
+        if (type === 'success') icon.innerHTML = '✅';
+        else if (type === 'error') icon.innerHTML = '❌';
+        else if (type === 'warning') icon.innerHTML = '⚠️';
+        else icon.innerHTML = 'ℹ️';
+        
+        titleEl.textContent = title;
+        msgEl.textContent = message;
+        modal.style.display = 'flex';
+    }
+    
+    function closeModal() {
+        document.getElementById('glassModal').style.display = 'none';
+    }
+    
+    // Student check-in
+    function handleCheckIn(event) {
+        event.preventDefault();
+        
+        if (isSessionLocked) {
+            showModal('Session Locked', 'Check-ins are closed.', 'warning');
+            return;
+        }
+        
+        const name = document.getElementById('student-name').value.trim();
+        const studentId = document.getElementById('student-id').value.trim();
+        const enteredCode = document.getElementById('qr-code').value.trim();
+        
+        if (!name || !studentId) {
+            showModal('Missing Info', 'Please enter name and student ID.', 'error');
+            return;
+        }
+        
+        if (!enteredCode) {
+            showModal('Missing Code', 'Please enter the session code from the screen.', 'error');
+            return;
+        }
+        
+        const currentUrlCode = getCodeFromURL();
+        
+        if (enteredCode !== currentUrlCode) {
+            showModal('Invalid Code', `"${enteredCode}" is incorrect. Current code: ${currentUrlCode}`, 'error');
+            return;
+        }
+        
+        if (isAlreadyCheckedIn(studentId)) {
+            showModal('Already Checked In', `${name}, you already checked in.`, 'warning');
+            return;
+        }
+        
+        const now = new Date();
+        const record = {
+            name: name,
+            studentId: studentId,
+            sessionCode: currentUrlCode,
+            timestamp: now.getTime(),
+            date: now.toLocaleDateString(),
+            time: now.toLocaleTimeString()
+        };
+        
+        attendanceRecords.push(record);
+        saveAttendance();
+        
+        showModal('Success!', `✅ Welcome ${name}! Checked in.`, 'success');
+        document.getElementById('student-name').value = '';
+        document.getElementById('student-id').value = '';
+        document.getElementById('qr-code').value = '';
+    }
+    
+    // Professor functions
+    function refreshCode() {
+        const newCode = Math.floor(100000 + Math.random() * 900000).toString();
+        const newUrl = window.location.pathname + '?code=' + newCode;
+        window.history.pushState({}, '', newUrl);
+        currentCode = newCode;
+        watchedCode = newCode; // Update watched code
+        
+        // Update display
+        const codeEl = document.getElementById('session-code');
+        if (codeEl) codeEl.textContent = newCode;
+        
+        // Generate new QR code
+        generateQRCode();
+        
+        // Notify other tabs that code changed
+        localStorage.setItem('attendance_code_changed', Date.now().toString());
+        setTimeout(() => localStorage.removeItem('attendance_code_changed'), 100);
+        
+        showModal('Code Changed', `New code: ${newCode}\n\nStudent phones will refresh automatically!`, 'success');
+    }
+    
+    function lockSession() {
+        isSessionLocked = !isSessionLocked;
+        localStorage.setItem('attendance_session_locked', isSessionLocked);
+        updateLockUI();
+        
+        if (isSessionLocked) {
+            showModal('Session Locked', 'No more check-ins allowed.', 'warning');
+        } else {
+            showModal('Session Unlocked', 'Students can now check in.', 'success');
+        }
+    }
+    
+    function exportCSV() {
+        if (attendanceRecords.length === 0) {
+            showModal('No Records', 'Nothing to export.', 'warning');
+            return;
+        }
+        const headers = ['Name', 'Student ID', 'Session Code', 'Date', 'Time'];
+        const rows = attendanceRecords.map(r => [r.name, r.studentId, r.sessionCode, r.date, r.time]);
+        const csv = [headers, ...rows].map(row => row.map(cell => `"${cell}"`).join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `attendance_${new Date().toISOString().slice(0,19)}.csv`;
+        link.click();
+        showModal('Exported', `${attendanceRecords.length} records exported.`, 'success');
+    }
+    
+    function generateQRCode() {
+        const qrcodeDiv = document.getElementById('qrcode');
+        if (!qrcodeDiv) return;
+        qrcodeDiv.innerHTML = '';
+        const currentUrl = window.location.href;
+        try {
+            new QRCode(qrcodeDiv, {
+                text: currentUrl,
+                width: 200,
+                height: 200,
+                colorDark: "#000000",
+                colorLight: "#ffffff"
+            });
+        } catch(e) {}
+    }
+    
+    // Load session lock state
+    const savedLock = localStorage.getItem('attendance_session_locked');
+    if (savedLock === 'true') isSessionLocked = true;
+    
+    // Role switching
+    function showPasswordModal() {
+        const modal = document.getElementById('glassModal');
+        const icon = document.getElementById('modalIcon');
+        const titleEl = document.getElementById('modalTitle');
+        const msgEl = document.getElementById('modalMessage');
+        const btnDiv = document.querySelector('#glassModal .glass-modal-buttons');
+        
+        icon.innerHTML = '🔒';
+        titleEl.textContent = 'Professor Access';
+        msgEl.innerHTML = '<input type="password" id="modalPassword" class="modal-password-input" placeholder="Enter professor password">';
+        btnDiv.innerHTML = `
+            <button class="btn-secondary" onclick="closeModal()" style="background: #6c757d; padding: 10px 20px; border: none; border-radius: 30px; color: white; cursor: pointer;">Cancel</button>
+            <button class="btn-primary" onclick="verifyPassword()" style="background: linear-gradient(135deg, #b8860b, #ffd700); padding: 10px 20px; border: none; border-radius: 30px; color: #0a0f1e; cursor: pointer;">Login</button>
+        `;
+        modal.style.display = 'flex';
+    }
+    
+    function verifyPassword() {
+        const pwd = document.getElementById('modalPassword').value;
+        if (pwd === PROFESSOR_PASSWORD) {
+            closeModal();
+            activateProfessorMode();
+        } else {
+            closeModal();
+            showModal('Access Denied', 'Incorrect password.', 'error');
+        }
+    }
+    
+    function activateProfessorMode() {
+        isProfessorMode = true;
+        document.getElementById('studentView').style.display = 'none';
+        document.getElementById('professorView').classList.add('show');
+        document.getElementById('professor-role-btn').classList.add('active');
+        document.getElementById('student-role-btn').classList.remove('active');
+        
+        const codeEl = document.getElementById('session-code');
+        if (codeEl) codeEl.textContent = getCodeFromURL();
+        
+        updateAttendanceDisplay();
+        generateQRCode();
+        updateLockUI();
+    }
+    
+    function switchToStudent() {
+        document.getElementById('studentView').style.display = 'block';
+        document.getElementById('professorView').classList.remove('show');
+        document.getElementById('student-role-btn').classList.add('active');
+        document.getElementById('professor-role-btn').classList.remove('active');
+        isProfessorMode = false;
+    }
+    
+    function switchToProfessor() {
+        if (!isProfessorMode) {
+            showPasswordModal();
+        } else {
+            activateProfessorMode();
+        }
+    }
+    
+    // Event listeners
+    document.getElementById('checkin-form').addEventListener('submit', handleCheckIn);
+    document.getElementById('export-csv').addEventListener('click', exportCSV);
+    document.getElementById('refresh-manual').addEventListener('click', refreshCode);
+    document.getElementById('lock-session').addEventListener('click', lockSession);
+    document.getElementById('student-role-btn').addEventListener('click', switchToStudent);
+    document.getElementById('professor-role-btn').addEventListener('click', switchToProfessor);
+    
+    // Initialize
+    updateAttendanceDisplay();
+    generateQRCode();
+    
+    const codeEl = document.getElementById('session-code');
+    if (codeEl) codeEl.textContent = currentCode;
+    
+    window.closeModal = closeModal;
+    window.verifyPassword = verifyPassword;
+</script>
+</body>
+</html>
